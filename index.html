@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select=no">
+    <title>Путевые листы</title>
+    
+    <!-- PWA-манифест (встроенный) -->
+    <link rel="manifest" href="data:application/json;base64,ewogICJuYW1lIjogItCf0YPRgtC10LLRi9C1INC70LjRgdGC0YsiLAogICJzaG9ydF9uYW1lIjogItCf0YPRgtC10LLQvtC5IiwKICAic3RhcnRfdXJsIjogIi8iLAogICJkaXNwbGF5IjogInN0YW5kYWxvbmUiLAogICJiYWNrZ3JvdW5kX2NvbG9yIjogIiNmNWY1ZjciLAogICJ0aGVtZV9jb2xvciI6ICIjMDBhODZiIiwKICAiaWNvbnMiOiBbCiAgICB7CiAgICAgICJzcmMiOiAiZGF0YTppbWFnZS9zdmcreG1sLDxzdmcgeG1sbnM9J2h0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnJyB2aWV3Qm94PScwIDAgMTAwIDEwMCc+PHJlY3Qgd2lkdGg9JzEwMCcgaGVpZ2h0PScxMDAnIGZpbGw9JyMwMGE4NmInLz48dGV4dCB4PSc1MCcgeT0nNjgnIGZvbnQtc2l6ZT0nNDAnIHRleHQtYW5jaG9yPSdtaWRkbGUnIGZvbnQtZmFtaWx5PSdBcmlhbCcgZmlsbD0nI2ZmZic+0J/Rg9GC0YI8L3RleHQ+PC9zdmc+IgogICAgfQogIF0KfQ==">
+
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+        body { background-color: #f5f5f7; color: #333; padding-bottom: 20px; -webkit-user-select: none; user-select: none; font-size: 13px; }
+        
+        .header { background-color: #fff; border-bottom: 1px solid #e0e0e0; position: sticky; top: 0; z-index: 100; }
+        .tabs-container { display: flex; overflow-x: auto; scrollbar-width: none; padding: 6px 4px; gap: 4px; }
+        .tabs-container::-webkit-scrollbar { display: none; }
+        .tab-btn { background: none; border: none; padding: 6px 12px; font-size: 14px; font-weight: 500; color: #666; border-radius: 14px; white-space: nowrap; cursor: pointer; }
+        .tab-btn.active { color: #00a86b; background-color: #e8f7f1; font-weight: 600; }
+        
+        .container { padding: 8px; max-width: 600px; margin: 0 auto; }
+        
+        .table-card { background: #fff; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.05); overflow: hidden; margin-bottom: 10px; }
+        table { width: 100%; border-collapse: collapse; text-align: center; }
+        th { background-color: #fafafa; border-bottom: 1px solid #eee; padding: 8px 4px; font-size: 12px; font-weight: 600; color: #666; }
+        td { border-bottom: 1px solid #eee; padding: 3px 2px; font-size: 13px; height: 32px; }
+        
+        tr.weekend { background-color: #e8f7f1; }
+        
+        input[type="number"] { width: 100%; border: 1px solid transparent; background: transparent; padding: 4px 2px; font-size: 14px; text-align: center; color: #333; -moz-appearance: textfield; }
+        input[type="number"]:focus { border-color: #00a86b; background: #fff; outline: none; border-radius: 4px; }
+        input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        
+        .summary-card { background: #fff; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.05); padding: 12px; border: 1.5px solid #333; margin-top: 5px; }
+        .summary-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 13px; border-bottom: 1px dotted #ddd; }
+        .summary-row:last-child { border-bottom: none; font-weight: bold; font-size: 14px; padding-top: 8px; }
+        .summary-label { color: #555; }
+        .summary-value { font-weight: 600; }
+        
+        .positive-balance { color: #00a86b; }
+        .negative-balance { color: #df4759; }
+
+        /* Кнопки резервного копирования (внизу) */
+        .backup-buttons {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+        .backup-buttons button {
+            flex: 1;
+            border: none;
+            padding: 10px;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+            color: #fff;
+            min-width: 100px;
+        }
+        .btn-export { background: #00a86b; }
+        .btn-import { background: #007aff; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="tabs-container" id="tabsBox"></div>
+</div>
+
+<div class="container">
+    <!-- Таблица -->
+    <div class="table-card">
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 30%;">Дата</th>
+                    <th style="width: 35%;">Пробег</th>
+                    <th style="width: 35%;">Заправка</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+    </div>
+
+    <!-- Итоговая карточка -->
+    <div class="summary-card">
+        <div class="summary-row">
+            <span class="summary-label">Всего пробег:</span>
+            <span class="summary-value" id="totalKm">0 км</span>
+        </div>
+        <div class="summary-row">
+            <span class="summary-label">Всего заправлено:</span>
+            <span class="summary-value" id="totalZapravka">0.0 л</span>
+        </div>
+        <div class="summary-row">
+            <span class="summary-label">Остаток за прошлый месяц:</span>
+            <span class="summary-value">
+                <input type="number" id="prevBalanceInput" step="0.1" style="width:60px; display:inline-block; border-bottom:1px solid #ccc; font-size:13px; padding:0;" oninput="changePrevBalance(this.value)"> л
+            </span>
+        </div>
+        <div class="summary-row">
+            <span class="summary-label">Расход топлива (10л/100км):</span>
+            <span class="summary-value" id="fuelRashod">0.0 л</span>
+        </div>
+        <div class="summary-row" style="border-top: 1px solid #333; margin-top: 4px; padding-top: 6px;">
+            <span class="summary-label">Остаток на конец месяца:</span>
+            <span class="summary-value" id="endBalance">0.0 л</span>
+        </div>
+    </div>
+
+    <!-- Кнопки резервного копирования – ПЕРЕНЕСЕНЫ ВНИЗ -->
+    <div class="backup-buttons">
+        <button class="btn-export" onclick="exportData()">📤 Скачать резервную копию</button>
+        <button class="btn-import" onclick="document.getElementById('importFile').click()">📥 Восстановить из файла</button>
+        <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+    </div>
+</div>
+
+<script>
+    // ----- ВСЁ БЕЗ ИЗМЕНЕНИЙ (код полностью сохранён) -----
+    const months = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
+    const currentYear = 2026;
+    let currentMonthIdx = 5;
+    let db = JSON.parse(localStorage.getItem('putevye_db')) || {};
+
+    function initTabs() {
+        const tabsBox = document.getElementById('tabsBox');
+        tabsBox.innerHTML = '';
+        months.forEach((m, idx) => {
+            const btn = document.createElement('button');
+            btn.className = `tab-btn ${idx === currentMonthIdx ? 'active' : ''}`;
+            btn.innerText = m;
+            btn.onclick = () => switchMonth(idx);
+            tabsBox.appendChild(btn);
+        });
+        setTimeout(() => {
+            const activeTab = document.querySelector('.tab-btn.active');
+            if(activeTab) activeTab.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        }, 100);
+    }
+
+    function switchMonth(idx) {
+        currentMonthIdx = idx;
+        initTabs();
+        renderTable();
+    }
+
+    function daysInMonth(month, year) {
+        return new Date(year, month + 1, 0).getDate();
+    }
+
+    function renderTable() {
+        const tbody = document.getElementById('tableBody');
+        tbody.innerHTML = '';
+        const days = daysInMonth(currentMonthIdx, currentYear);
+        const monthKey = `${currentYear}-${currentMonthIdx}`;
+        
+        if (!db[monthKey]) db[monthKey] = { days: {}, manualPrevBalance: null };
+
+        let prevBalance = getPrevBalance(monthKey);
+        document.getElementById('prevBalanceInput').value = db[monthKey].manualPrevBalance !== null ? db[monthKey].manualPrevBalance : (prevBalance !== 0 ? prevBalance.toFixed(1) : "");
+
+        for (let d = 1; d <= days; d++) {
+            const dateStr = `${String(d).padStart(2, '0')}.${String(currentMonthIdx + 1).padStart(2, '0')}.${currentYear}`;
+            const isWeekend = (new Date(currentYear, currentMonthIdx, d).getDay() % 6 === 0);
+            const dayData = db[monthKey].days[d] || { km: '', zapravka: '' };
+
+            const tr = document.createElement('tr');
+            if (isWeekend) tr.className = 'weekend';
+
+            tr.innerHTML = `
+                <td>${dateStr}</td>
+                <td><input type="number" placeholder="—" min="0" value="${dayData.km}" oninput="updateDay(${d}, 'km', this.value)"></td>
+                <td><input type="number" placeholder="—" step="0.1" min="0" value="${dayData.zapravka}" oninput="updateDay(${d}, 'zapravka', this.value)"></td>
+            `;
+            tbody.appendChild(tr);
+        }
+        recalculateTotals();
+    }
+
+    function getPrevBalance(monthKey) {
+        if (db[monthKey] && db[monthKey].manualPrevBalance !== null) {
+            return parseFloat(db[monthKey].manualPrevBalance);
+        }
+        if (currentMonthIdx > 0) {
+            const prevMonthKey = `${currentYear}-${currentMonthIdx - 1}`;
+            if (db[prevMonthKey] && db[prevMonthKey].calculatedEndBalance !== undefined) {
+                return db[prevMonthKey].calculatedEndBalance;
+            }
+        }
+        return 0;
+    }
+
+    function recalculateTotals() {
+        const monthKey = `${currentYear}-${currentMonthIdx}`;
+        const days = daysInMonth(currentMonthIdx, currentYear);
+        
+        let totalKm = 0;
+        let totalZapravka = 0;
+
+        for (let d = 1; d <= days; d++) {
+            const dayData = db[monthKey].days[d] || { km: '', zapravka: '' };
+            if (dayData.km) totalKm += parseFloat(dayData.km);
+            if (dayData.zapravka) totalZapravka += parseFloat(dayData.zapravka);
+        }
+
+        let prevBalance = getPrevBalance(monthKey);
+        let fuelRashod = totalKm * 0.1;
+        let endBalance = prevBalance + totalZapravka - fuelRashod;
+
+        db[monthKey].calculatedEndBalance = endBalance;
+        localStorage.setItem('putevye_db', JSON.stringify(db));
+
+        document.getElementById('totalKm').innerText = totalKm + " км";
+        document.getElementById('totalZapravka').innerText = totalZapravka.toFixed(1) + " л";
+        document.getElementById('fuelRashod').innerText = fuelRashod.toFixed(1) + " л";
+        
+        const endBalanceEl = document.getElementById('endBalance');
+        endBalanceEl.innerText = endBalance.toFixed(1) + " л";
+        endBalanceEl.className = 'summary-value ' + (endBalance < 0 ? 'negative-balance' : 'positive-balance');
+    }
+
+    function updateDay(day, field, value) {
+        const monthKey = `${currentYear}-${currentMonthIdx}`;
+        if (!db[monthKey].days[day]) db[monthKey].days[day] = { km: '', zapravka: '' };
+        db[monthKey].days[day][field] = value;
+        recalculateTotals(); 
+    }
+
+    function changePrevBalance(val) {
+        const monthKey = `${currentYear}-${currentMonthIdx}`;
+        db[monthKey].manualPrevBalance = val === '' ? null : parseFloat(val);
+        recalculateTotals();
+    }
+
+    // ----- ФУНКЦИИ ЭКСПОРТА / ИМПОРТА (БЕЗ ИЗМЕНЕНИЙ) -----
+    function exportData() {
+        const data = JSON.stringify(db, null, 2);
+        const blob = new Blob([data], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `putevye_${currentYear}-${String(currentMonthIdx+1).padStart(2,'0')}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    function importData(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const imported = JSON.parse(e.target.result);
+                if (typeof imported === 'object' && imported !== null) {
+                    db = imported;
+                    localStorage.setItem('putevye_db', JSON.stringify(db));
+                    renderTable();
+                    initTabs();
+                    alert('✅ Данные успешно восстановлены!');
+                } else {
+                    alert('❌ Неверный формат файла');
+                }
+            } catch(err) {
+                alert('❌ Ошибка при чтении файла: ' + err.message);
+            }
+        };
+        reader.readAsText(file);
+        event.target.value = '';
+    }
+
+    // ----- ЗАПУСК -----
+    initTabs();
+    renderTable();
+</script>
+</body>
+</html>
